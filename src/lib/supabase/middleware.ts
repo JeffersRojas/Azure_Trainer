@@ -37,12 +37,18 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
+  // Supabase puede devolver el enlace del correo a la raíz (Site URL) con un
+  // `code`/`token_hash`; esa petición debe pasar aunque no haya sesión.
+  const hasAuthParams =
+    request.nextUrl.searchParams.has("code") ||
+    request.nextUrl.searchParams.has("token_hash");
   // Rutas accesibles sin sesión (login, recuperación de contraseña, callback de auth).
   const isPublicRoute =
     path.startsWith("/login") ||
     path.startsWith("/forgot-password") ||
     path.startsWith("/reset-password") ||
-    path.startsWith("/auth");
+    path.startsWith("/auth") ||
+    (path === "/" && hasAuthParams);
   // Rutas de las que se expulsa a un usuario ya autenticado.
   const isAuthEntryRoute =
     path.startsWith("/login") || path.startsWith("/forgot-password");
