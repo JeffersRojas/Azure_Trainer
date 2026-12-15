@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -125,6 +126,15 @@ export default function LoginPage() {
                 ? "Entrar"
                 : "Crear cuenta"}
           </button>
+
+          {mode === "signin" && (
+            <Link
+              className="muted text-center text-sm hover:underline"
+              href="/forgot-password"
+            >
+              ¿Olvidaste tu contraseña?
+            </Link>
+          )}
         </form>
       </div>
     </main>
