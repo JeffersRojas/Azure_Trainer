@@ -1,0 +1,1504 @@
+[
+  {
+    "n": 301,
+    "domain": 101,
+    "order": 2,
+    "title": "Acceso condicional, MFA y autoservicio de contraseñas en Microsoft Entra ID",
+    "blocks": [
+      {
+        "type": "objectives",
+        "payload": {
+          "items_es": [
+            "Comprender el modelo Zero Trust y la evaluación de señales en Conditional Access.",
+            "Configurar directivas de Conditional Access: asignaciones, condiciones, controles de concesión (Grant) y sesión.",
+            "Implementar Multi-Factor Authentication (MFA), registro combinado y directiva de métodos de autenticación.",
+            "Planificar y desplegar Self-Service Password Reset (SSPR) con Password Writeback hacia Active Directory local.",
+            "Administrar identidades externas (B2B), acceso de usuarios invitados y configuración de colaboración.",
+            "Diagnosticar fallos de autenticación utilizando registros de inicio de sesión (Sign-in logs) y la herramienta What If."
+          ]
+        },
+        "lang": null
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "heading_es": "1. Modelo Zero Trust y Señales de Conditional Access",
+          "text_es": "El modelo Zero Trust opera bajo tres principios fundamentales: verificar explícitamente, utilizar acceso con privilegios mínimos y asumir la brecha de seguridad. Microsoft Entra Conditional Access actúa como el motor de políticas de Zero Trust, evaluando señales en tiempo real antes de conceder acceso a los recursos corporativos. Las señales entrantes incluyen la identidad del usuario o grupo, la pertenencia a roles de RBAC, la ubicación de red calculada mediante direcciones IP de confianza o Named Locations, la plataforma del dispositivo (Windows, macOS, iOS, Android, Linux) y el estado del dispositivo verificado a través de Microsoft Intune. Además, con licencias Microsoft Entra ID P2, se integran señales de Microsoft Entra ID Protection que miden el riesgo del usuario (probabilidad de credenciales comprometidas) y el riesgo de inicio de sesión (anomalías en el intento de acceso específico)."
+        },
+        "lang": null
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "heading_es": "2. Arquitectura de Directivas: Asignaciones y Controles",
+          "text_es": "Una directiva de Conditional Access se estructura en dos bloques: Asignaciones (Assignments) y Controles de acceso (Access Controls). Las asignaciones definen a quién aplica (usuarios, grupos, roles o identidades de carga de trabajo), qué recursos se protegen (Cloud apps, acciones del usuario como registrar información de seguridad o registrar dispositivos) y bajo qué condiciones (plataformas de dispositivos, ubicaciones, aplicaciones cliente como explorador o clientes de autenticación moderna/heredada). En los controles de acceso, el bloque Grant define si se bloquea el acceso o si se permite bajo condiciones obligatorias: requerir MFA, requerir que el dispositivo esté marcado como conforme en Intune, o exigir un dispositivo Hybrid Azure AD joined. Cuando se seleccionan múltiples controles de concesión, el administrador especifica si requiere todos los controles seleccionados (operador AND) o solo uno de ellos (operador OR)."
+        },
+        "lang": null
+      },
+      {
+        "type": "diagram",
+        "payload": {
+          "mermaid": "flowchart LR\n    subgraph Señales\n        U[Usuario / Grupo / Rol]\n        L[Ubicación / Named Location]\n        D[Dispositivo / Intune Compliance]\n        R[Riesgo de Inicio de Sesión P2]\n    end\n    subgraph Motor[Conditional Access Engine]\n        P{Evaluación de Directivas}\n    end\n    subgraph Decisiones\n        B[Bloquear Acceso]\n        G[Conceder: Exigir MFA / Compliant]\n        S[Controles de Sesión: App Enforced]\n    end\n    U --> P\n    L --> P\n    D --> P\n    R --> P\n    P --> B\n    P --> G\n    P --> S"
+        },
+        "lang": null
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "heading_es": "3. Multi-Factor Authentication (MFA) y Métodos de Autenticación",
+          "text_es": "Microsoft Entra MFA valida la identidad exigiendo dos o más factores: algo que sabes (contraseña), algo que tienes (dispositivo móvil, token de hardware OATH) y algo que eres (biometría). En arquitecturas modernas, Microsoft ha consolidado las directivas heredadas de MFA y SSPR en la directiva unificada de Authentication Methods en el portal de Entra. Los administradores deben habilitar métodos robustos y resistentes al phishing, tales como claves de paso (FIDO2) y la aplicación Microsoft Authenticator con coincidencia de números (Number Matching) y contexto de la aplicación activados por defecto. Los métodos basados en telefonía (SMS y llamada de voz) son vulnerables a ataques de intercambio de SIM (SIM swapping), por lo que se desaconsejan en entornos de alta seguridad. El registro combinado permite a los usuarios registrar simultáneamente sus credenciales para MFA y SSPR en un único flujo de trabajo centralizado."
+        },
+        "lang": null
+      },
+      {
+        "type": "comparison_table",
+        "payload": {
+          "title_es": "Matriz de Características: Mecanismos de Restablecimiento y MFA",
+          "headers": [
+            "Característica",
+            "Security Defaults",
+            "Conditional Access (P1)",
+            "Entra ID Protection (P2)"
+          ],
+          "rows": [
+            [
+              "Requisito de Licencia",
+              "Gratuito (Cualquier SKU)",
+              "Microsoft Entra ID P1",
+              "Microsoft Entra ID P2"
+            ],
+            [
+              "Flexibilidad de Exclusión",
+              "Ninguna (Todo o nada para el tenant)",
+              "Granular (Usuarios, grupos, roles)",
+              "Granular con disparadores de riesgo"
+            ],
+            [
+              "Métodos MFA Permitidos",
+              "Solo Microsoft Authenticator (Notif/TOTP)",
+              "Todos los configurados en directiva",
+              "Todos los configurados en directiva"
+            ],
+            [
+              "Bloqueo de Autenticación Heredada",
+              "Obligatorio (POP3, IMAP, SMTP)",
+              "Configurable vía directiva CA",
+              "Configurable vía directiva CA"
+            ],
+            [
+              "Evaluación de Riesgo de Sesión",
+              "No disponible",
+              "No disponible",
+              "En tiempo real (User/Sign-in Risk)"
+            ]
+          ],
+          "exam_tip_es": "Si Security Defaults está habilitado en el tenant, no es posible habilitar ninguna directiva de Conditional Access. Intentar crear una directiva CA exigirá deshabilitar primero Security Defaults."
+        },
+        "lang": null
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "heading_es": "4. Self-Service Password Reset (SSPR) y Password Writeback",
+          "text_es": "SSPR permite a los usuarios restablecer sus contraseñas sin intervención del departamento de soporte técnico, requiriendo licencia Microsoft Entra ID P1 o P2 para los usuarios asignados. En la configuración de SSPR, el administrador define el ámbito de habilitación (None, Selected o All) y los métodos requeridos para el restablecimiento: email alternativo, SMS, teléfono del trabajo, preguntas de seguridad (mínimo 3 configuradas) o notificaciones de Microsoft Authenticator. En escenarios híbridos donde se sincronizan identidades mediante Microsoft Entra Connect, SSPR debe configurarse con Password Writeback. Esto asegura que el cambio de contraseña ejecutado en la nube se escriba instantáneamente en el controlador de dominio de Active Directory local a través del agente de Entra Connect; de lo contrario, los usuarios híbridos que restablezcan su credencial en la nube verán sobrescrita su contraseña en el siguiente ciclo de sincronización."
+        },
+        "lang": null
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "heading_es": "5. Identidades Externas (B2B) y Directivas de Acceso Cruzado",
+          "text_es": "La colaboración Microsoft Entra B2B permite invitar a usuarios externos a colaborar en aplicaciones internas utilizando sus propias identidades (cuentas Microsoft corporativas, personales o de federación directa SAML/WS-Fed). Los usuarios invitados aparecen en el directorio con el atributo UserType establecido por defecto en Guest. Las directivas de Conditional Access del tenant que aloja los recursos se aplican a los usuarios B2B. Los administradores pueden configurar ajustes de acceso entre inquilinos (Cross-tenant access settings) para confiar en las notificaciones de MFA enviadas por el tenant de origen del invitado (Trust MFA from external Entra tenants) y en el estado de cumplimiento de sus dispositivos. En cuanto a costes, External Identities utiliza el modelo de facturación basado en Monthly Active Users (MAU), donde los primeros 50.000 usuarios activos mensuales son gratuitos para la mayoría de características básicas y de MFA."
+        },
+        "lang": null
+      },
+      {
+        "type": "steps",
+        "payload": {
+          "title_es": "Despliegue de Directiva de Conditional Access para Exigir Dispositivos Conformes o MFA",
+          "items_es": [
+            "Acceder a Microsoft Entra admin center > Protection > Conditional Access y seleccionar 'Create new policy'.",
+            "En 'Users', asignar el grupo de destino objetivo y excluir obligatoriamente la cuenta de acceso de emergencia (Break-glass account).",
+            "En 'Target resources', seleccionar 'Cloud apps' y marcar 'All cloud apps' (o aplicaciones específicas como Office 365).",
+            "En 'Conditions', configurar 'Device platforms' incluyendo Windows y macOS, y 'Client apps' marcando Browser y Mobile apps / desktop clients.",
+            "En 'Access controls > Grant', seleccionar 'Require multifactor authentication' y 'Require device to be marked as compliant', marcando la opción 'Require one of the selected controls' (operador OR).",
+            "Establecer 'Enable policy' en 'Report-only' durante el período de auditoría antes de cambiar a 'On' para verificar el impacto en los Sign-in logs."
+          ]
+        },
+        "lang": null
+      },
+      {
+        "type": "cli",
+        "payload": {
+          "caption_es": "Consulta de directivas de Conditional Access y estado de Password Writeback con Azure CLI y Microsoft Graph",
+          "code": "# Listar todas las directivas de Conditional Access en formato resumido\naz rest --method GET \\\n  --uri \"https://graph.microsoft.com/v1.0/identity/conditionalAccess/policies\" \\\n  --query \"value[].{Name:displayName, State:state, Id:id}\" -o table\n\n# Verificar la configuración de synchronización del directorio (Password Writeback)\naz rest --method GET \\\n  --uri \"https://graph.microsoft.com/v1.0/directory/onPremisesSynchronization\" \\\n  --query \"value[].{SyncStatus:features.passwordWritebackEnabled}\" -o json\n\n# Obtener registros de inicio de sesión fallidos de un usuario específico en los últimos 7 días\naz rest --method GET \\\n  --uri \"https://graph.microsoft.com/v1.0/auditLogs/signIns?\\$filter=userPrincipalName eq 'usuario@dominio.com' and status/errorCode ne 0\" \\\n  --query \"value[].{App:appDisplayName, IP:ipAddress, FailureReason:status.failureReason, ErrorCode:status.errorCode}\" -o table"
+        },
+        "lang": "bash"
+      },
+      {
+        "type": "scenario",
+        "payload": {
+          "title_es": "Diagnóstico de Bloqueo Inesperado de un Usuario Mediante Sign-in Logs y What If",
+          "text_es": "Un consultor comercial externo reporta que no puede acceder a Microsoft Exchange Online desde su estación de trabajo en una sucursal remota. Como administrador, abre Microsoft Entra admin center y navega a Monitoring > Sign-in logs. Localiza el evento fallido por el UserPrincipalName y revisa la pestaña 'Conditional Access'. Observa que una directiva llamada 'CA-Block-NonCompliant' se aplicó con resultado 'Failure'. El detalle muestra que el usuario intentó acceder desde una IP no registrada en 'Named Locations' y su equipo macOS no está inscrito en Intune. Para verificar la solución propuesta sin modificar la directiva en producción, el administrador usa la herramienta 'What If' en la consola de Conditional Access, simula el inicio de sesión del usuario seleccionando la nueva Named Location corporativa y valida que la directiva cambia a estado 'Not Applied', permitiendo el acceso tras cumplir el requisito de MFA."
+        },
+        "lang": null
+      },
+      {
+        "type": "pitfall",
+        "payload": {
+          "text_es": "Al habilitar SSPR en el portal de Entra ID bajo la opción 'Selected', solo se puede asignar un único grupo de seguridad. Si se intenta agregar múltiples grupos de forma simultánea en la interfaz gráfica, la plataforma no lo permite. Para abarcar varios departamentos, es obligatorio crear un grupo de seguridad contenedor (paraguas) o anidado que consolide a todos los usuarios que tendrán permitido el autoservicio."
+        },
+        "lang": null
+      },
+      {
+        "type": "callout",
+        "payload": {
+          "title_es": "Cuentas de Acceso de Emergencia (Break-Glass Accounts)",
+          "text_es": "Toda organización debe mantener al menos dos cuentas de emergencia de solo nube asignadas al rol Global Administrator. Estas cuentas deben estar estrictamente excluidas de todas las directivas de Conditional Access para prevenir bloqueos accidentales de todo el tenant debido a una regla mal configurada (como requerir dispositivos conformes o ubicaciones de red que queden inaccesibles)."
+        },
+        "lang": null
+      },
+      {
+        "type": "exam_tip",
+        "payload": {
+          "text_es": "Para el examen AZ-104: los administradores no están sujetos a la misma directiva de métodos de SSPR que los usuarios estándar de forma predeterminada. Las directivas de Microsoft imponen que los administradores con roles de alto privilegio (como Global Administrator) siempre requieran un mínimo de 2 métodos de autenticación para restablecer su contraseña, independientemente de que en la directiva de SSPR general se haya configurado solo 1 método."
+        },
+        "lang": null
+      }
+    ],
+    "questions": [
+      {
+        "n": 0,
+        "type": "mcq",
+        "stem": "Una organización implementa una nueva directiva de Conditional Access que bloquea el acceso a todas las Cloud apps a menos que el dispositivo esté marcado como conforme en Intune. Pocos minutos después de activarla, los administradores globales no pueden iniciar sesión en el portal de Azure. ¿Qué acción preventiva evitó este escenario?",
+        "options": [
+          [
+            "a",
+            "Habilitar Security Defaults en las propiedades de Microsoft Entra ID."
+          ],
+          [
+            "b",
+            "Excluir al menos dos cuentas de emergencia (break-glass) de solo nube del bloque de asignaciones de usuarios de la directiva."
+          ],
+          [
+            "c",
+            "Configurar un control de sesión de tipo Conditional Access App Control con Microsoft Defender for Cloud Apps."
+          ],
+          [
+            "d",
+            "Asignar a todos los administradores una licencia Microsoft Entra ID P2 y activar Password Writeback."
+          ]
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "La exclusión explícita de cuentas de acceso de emergencia (break-glass accounts) en la directiva de Conditional Access es la mejor práctica crítica para garantizar que los administradores no queden bloqueados en el tenant si se impone una condición que no pueden cumplir (como requerir dispositivos de Intune inexistentes para esas cuentas). Security Defaults no resuelve esto (y no coexiste con directivas CA personalizadas), y las licencias P2 o App Control no previenen el bloqueo a nivel de directiva Grant.",
+        "_qn": 1
+      },
+      {
+        "n": 0,
+        "type": "mcq",
+        "stem": "Desea implementar el autoservicio de restablecimiento de contraseña (SSPR) para 500 empleados del departamento de Finanzas y 300 del departamento de Ventas. Actualmente, SSPR está en estado 'None'. Al configurar la pestaña 'Self-service password reset enabled' en 'Selected', usted descubre que la interfaz solo permite elegir un grupo. ¿Cómo debe resolver este requerimiento minimizando el esfuerzo administrativo?",
+        "options": [
+          [
+            "a",
+            "Cambiar la opción de SSPR a 'All' y aplicar una directiva de Conditional Access que bloquee SSPR para el resto de la empresa."
+          ],
+          [
+            "b",
+            "Crear un nuevo grupo de seguridad que contenga como miembros a los usuarios de Finanzas y Ventas (o anidar los grupos si la sincronización lo admite) y asignar este grupo único a la directiva de SSPR."
+          ],
+          [
+            "c",
+            "Adquirir licencias Microsoft Entra ID P2 para poder asignar múltiples directivas de SSPR independientes a cada grupo."
+          ],
+          [
+            "d",
+            "Habilitar Security Defaults para que el autoservicio de contraseñas aplique automáticamente a ambos departamentos sin grupos."
+          ]
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "La configuración de SSPR en el portal de Microsoft Entra ID bajo el modo 'Selected' admite únicamente un único grupo de seguridad. Para habilitar SSPR a múltiples colectivos sin abrirlo a toda la organización ('All'), se debe crear un único grupo que agrupe a los usuarios objetivo. No existen directivas múltiples de SSPR en P2, y Security Defaults no personaliza SSPR por grupos.",
+        "_qn": 2
+      },
+      {
+        "n": 0,
+        "type": "multi",
+        "stem": "Una empresa tiene un entorno híbrido con identidades sincronizadas mediante Microsoft Entra Connect. Quieren habilitar SSPR en la nube de modo que los usuarios puedan cambiar sus contraseñas en myapplications.microsoft.com y los cambios se reflejen de inmediato en Active Directory Domain Services (AD DS) local. ¿Cuáles de los siguientes DOS componentes son obligatorios para lograrlo?",
+        "options": [
+          [
+            "a",
+            "Habilitar la característica 'Password writeback' en la configuración del asistente de Microsoft Entra Connect."
+          ],
+          [
+            "b",
+            "Conceder permisos de 'Reset password' y 'Write lockoutTime / pwdLastSet' a la cuenta del conector de AD DS en los objetos de usuario de Active Directory local."
+          ],
+          [
+            "c",
+            "Configurar un túnel ExpressRoute dedicado entre la red local y Azure."
+          ],
+          [
+            "d",
+            "Deshabilitar la sincronización de hashes de contraseñas (Password Hash Sync) y cambiar a Autenticación de paso a través (PTA)."
+          ]
+        ],
+        "correct": [
+          "a",
+          "b"
+        ],
+        "explanation": "Para que Password Writeback funcione, es indispensable marcar la opción de Password writeback en Microsoft Entra Connect (opción a) y garantizar que la cuenta de servicio que usa el conector de AD DS en el entorno on-premises tenga permisos delegados suficientes para restablecer contraseñas y modificar atributos como pwdLastSet y lockoutTime en las unidades organizativas (OU) correspondientes (opción b). ExpressRoute no es un requisito (utiliza puertos de salida HTTPS 443 estándar a través de Service Bus), y Password Hash Sync es perfectamente compatible (e incluso recomendado) con Password Writeback.",
+        "_qn": 3
+      },
+      {
+        "n": 0,
+        "type": "mcq",
+        "stem": "Un usuario externo (B2B Guest) de la empresa asociada Fabrikam es invitado al inquilino de su empresa (Contoso) para colaborar en SharePoint Online. En Contoso, existe una directiva de Conditional Access que exige MFA para todas las Cloud apps. ¿Cómo puede Contoso evitar que el usuario de Fabrikam tenga que registrar un segundo método de MFA independiente dentro del tenant de Contoso?",
+        "options": [
+          [
+            "a",
+            "Asignar al usuario invitado el rol de Global Reader en el inquilino de Contoso."
+          ],
+          [
+            "b",
+            "Configurar en Contoso la sección 'Cross-tenant access settings' agregando la organización de Fabrikam y marcando 'Trust multifactor authentication from Microsoft Entra tenants' en la pestaña Inbound access."
+          ],
+          [
+            "c",
+            "Modificar el atributo UserType del usuario externo en Microsoft Entra ID de 'Guest' a 'Member'."
+          ],
+          [
+            "d",
+            "Crear una Named Location en Contoso que incluya las direcciones IP públicas del usuario de Fabrikam y marcarla como IP de confianza."
+          ]
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "A través de Cross-tenant access settings (configuración de acceso entre inquilinos), en la pestaña Inbound access settings de la organización asociada, Contoso puede marcar la opción de confiar en el MFA emitido por el tenant de origen de Entra ID. Cuando el usuario de Fabrikam satisface el MFA en su propio inquilino, Contoso acepta la notificación SAML/OIDC que certifica que el MFA ya se cumplió, evitando que el invitado deba inscribir credenciales secundarias adicionales en Contoso.",
+        "_qn": 4
+      },
+      {
+        "n": 0,
+        "type": "mcq",
+        "stem": "Un administrador desea probar el impacto que tendrá una nueva directiva de Conditional Access sobre el grupo de ingenieros antes de que sea impuesta de forma efectiva y pueda causar interrupciones de servicio. ¿Cuál es el procedimiento recomendado por Microsoft para realizar esta validación?",
+        "options": [
+          [
+            "a",
+            "Habilitar la directiva en estado 'Off' y revisar los registros de auditoría (Audit logs)."
+          ],
+          [
+            "b",
+            "Configurar el estado de la directiva en 'Report-only' y luego utilizar la herramienta 'What If' para simular inicios de sesión y monitorear los 'Sign-in logs'."
+          ],
+          [
+            "c",
+            "Activar la directiva en estado 'On' fuera del horario laboral durante una hora y solicitar feedback por correo."
+          ],
+          [
+            "d",
+            "Descargar los registros de diagnóstico a una cuenta de almacenamiento y procesarlos con Azure Stream Analytics."
+          ]
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "El estado 'Report-only' permite que las directivas de Conditional Access evalúen las señales durante los inicios de sesión reales y registren los resultados en los Sign-in logs sin bloquear ni exigir controles al usuario final. Combinado con la herramienta 'What If', el administrador puede simular condiciones específicas (IP, dispositivo, aplicación) para predecir con exactitud qué directivas coincidirán, siendo la metodología oficial recomendada para pruebas de impacto.",
+        "_qn": 5
+      }
+    ]
+  },
+  {
+    "n": 302,
+    "domain": 102,
+    "order": 2,
+    "title": "Azure Files, Blob Storage y niveles de acceso",
+    "blocks": [
+      {
+        "type": "objectives",
+        "payload": {
+          "items_es": [
+            "Diferenciar los tipos de blobs (block, append, page) y seleccionar el adecuado para cada caso de uso en producción.",
+            "Configurar niveles de acceso (Hot, Cool, Cold, Archive), políticas de ciclo de vida (Lifecycle Management) y retención por eliminación temporal (Soft Delete).",
+            "Implementar Azure Files mediante protocolos SMB y NFS, y desplegar Azure File Sync con Cloud Tiering.",
+            "Asegurar el plano de datos mediante Microsoft Entra ID (RBAC), Shared Access Signatures (SAS) y claves de acceso.",
+            "Ejecutar transferencias masivas y sincronización de datos utilizando AzCopy y Azure Storage Explorer."
+          ]
+        },
+        "lang": null
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "heading_es": "1. Tipos de Blobs y Arquitectura de Azure Blob Storage",
+          "text_es": "Azure Blob Storage organiza datos no estructurados en tres tipos especializados de blobs. Los Block Blobs están diseñados para documentos, imágenes y streaming; se componen de bloques individuales de hasta 4000 MiB, alcanzando una capacidad máxima aproximada de 190.7 TiB por blob (50,000 bloques). Los Append Blobs están optimizados exclusivamente para operaciones de adición secuencial sin modificar datos existentes, haciéndolos ideales para telemetría continua y registros de auditoría (logs). Por último, los Page Blobs manejan lecturas y escrituras aleatorias basadas en páginas continuas de 512 bytes hasta un tamaño máximo de 8 TiB; constituyen la base sobre la que se ejecutan los discos virtuales (VHD) no administrados de las máquinas virtuales de Azure. La elección del tipo de blob es definitiva en la creación y determina el rendimiento I/O y el coste de las transacciones asociadas."
+        },
+        "lang": null
+      },
+      {
+        "type": "comparison_table",
+        "payload": {
+          "title_es": "Comparativa de Niveles de Acceso en Blob Storage",
+          "headers": [
+            "Nivel de Acceso",
+            "Latencia de Lectura",
+            "Periodo Mínimo de Retención",
+            "Coste Almacenamiento",
+            "Coste Transacción/Lectura"
+          ],
+          "rows": [
+            [
+              "Hot",
+              "Milisegundos",
+              "No aplica (0 días)",
+              "Más alto",
+              "Más bajo"
+            ],
+            [
+              "Cool",
+              "Milisegundos",
+              "30 días",
+              "Medio-bajo",
+              "Medio"
+            ],
+            [
+              "Cold",
+              "Milisegundos",
+              "90 días",
+              "Bajo",
+              "Alto"
+            ],
+            [
+              "Archive",
+              "Horas (1-15 h)",
+              "180 días",
+              "El más bajo",
+              "El más alto"
+            ]
+          ],
+          "exam_tip_es": "Modificar o eliminar un blob antes del periodo mínimo de retención (30, 90 o 180 días) genera un cobro prorrateado de penalización equivalente a los días restantes. Archive no permite lectura directa; requiere rehidratación previa a Hot o Cool."
+        },
+        "lang": null
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "heading_es": "2. Gestión del Ciclo de Vida y Protección de Datos",
+          "text_es": "Las reglas de Lifecycle Management ejecutan acciones automatizadas basadas en directivas JSON para optimizar costes. Permiten transicionar blobs entre niveles (Hot a Cool, Cold o Archive) o eliminarlos definitivamente según condiciones de antigüedad calculadas a partir de `lastModifiedTime`, `creationTime` o `lastAccessTime` (este último requiere habilitar explícitamente el seguimiento de acceso con coste adicional). Para mitigar el borrado accidental o ransomware, Azure ofrece Soft Delete independiente para blobs (retención de 1 a 365 días) y contenedores. Durante este periodo, los elementos permanecen en un estado lógico recuperable sin requerir restauración desde copia externa. Para escenarios de auditoría estricta, Object Versioning y las directivas de inmutabilidad (WORM mediante Legal Hold o retención temporal) protegen los datos contra modificaciones maliciosas."
+        },
+        "lang": null
+      },
+      {
+        "type": "diagram",
+        "payload": {
+          "mermaid": "graph LR\n    A[Blob Creado / Ingesta] -->|Acceso frecuente| B(Hot Tier)\n    B -->|30+ días sin acceso| C(Cool Tier)\n    C -->|90+ días sin acceso| D(Cold Tier)\n    D -->|180+ días sin acceso| E(Archive Tier - Offline)\n    E -.->|Rehidratación: Standard / High Priority| B\n    B -->|Regla de ciclo de vida| F[Soft Delete / Purga]"
+        },
+        "lang": null
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "heading_es": "3. Azure Files: Protocolos SMB, NFS y Azure File Sync",
+          "text_es": "Azure Files expone recursos compartidos serverless accesibles simultáneamente desde la nube o dependencias on-premises. El protocolo SMB 3.x opera sobre el puerto TCP 445 cifrado, admitiendo autenticación mediante Active Directory Domain Services (AD DS) o Microsoft Entra Kerberos para listas de control de acceso (ACL) NTFS granulares. Por su parte, el protocolo NFS v4.1 está orientado a cargas Linux con soporte de permisos POSIX y exige cuentas StorageAccount de tipo FileStorage (rendimiento Premium en discos SSD); NFS no admite cifrado en tránsito nativo, por lo que demanda el uso exclusivo de Private Endpoints dentro de una VNet segura. Azure File Sync centraliza los archivos compartidos de la organización en Azure manteniendo el rendimiento de un servidor de archivos local mediante sincronización bidireccional y almacenamiento en caché."
+        },
+        "lang": null
+      },
+      {
+        "type": "steps",
+        "payload": {
+          "title_es": "Despliegue y Configuración de Azure File Sync con Cloud Tiering",
+          "items_es": [
+            "Crear un recurso compartido en Azure Files dentro de una cuenta de almacenamiento adecuada (Standard o Premium).",
+            "Desplegar un recurso de Storage Sync Service en el grupo de recursos correspondiente en Azure.",
+            "Instalar el agente de Azure File Sync en el servidor Windows Server local (debe disponer de volúmenes formateados en NTFS).",
+            "Registrar el servidor Windows local contra el Storage Sync Service utilizando credenciales con privilegios en la suscripción.",
+            "Crear un Sync Group dentro del Storage Sync Service y vincular el Azure File Share como 'Cloud Endpoint'.",
+            "Añadir un 'Server Endpoint' indicando la ruta local del servidor Windows Server y configurar las políticas de Cloud Tiering (Volume Free Space % y Date Policy)."
+          ]
+        },
+        "lang": null
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "heading_es": "4. Mecanismos de Autenticación, RBAC y Herramientas de Movimiento",
+          "text_es": "La seguridad en Storage Accounts distingue entre plano de control y plano de datos. El acceso tradicional emplea dos Claves de Cuenta (Account Keys de 512 bits) que otorgan control administrativo total absoluto. Las Shared Access Signatures (SAS) mitigan esto otorgando acceso delegado temporal delimitado por IP, protocolo e intervalo temporal: Service SAS (un solo servicio), Account SAS (múltiples servicios) y User Delegation SAS. Esta última es la alternativa más segura recomendada por Microsoft, pues se firma con tokens de Microsoft Entra ID en lugar de la clave maestra. Para gobierno empresarial, se implementa RBAC de datos asignando roles como Storage Blob Data Contributor o Reader. Para la ingestión y movimiento, AzCopy ofrece transferencias de alto rendimiento por línea de comandos, mientras Storage Explorer brinda gestión visual integral."
+        },
+        "lang": null
+      },
+      {
+        "type": "cli",
+        "payload": {
+          "caption_es": "Comandos CLI y AzCopy esenciales para administración y sincronización",
+          "code": "# Generar User Delegation SAS para un contenedor usando credenciales Entra ID\naz storage container generate-sas \\\n  --account-name storagelabaz104 \\\n  --name data-container \\\n  --permissions rwl \\\n  --expiry 2026-12-31T23:59:00Z \\\n  --auth-mode login \\\n  --as-user\n\n# Sincronizar directorio local hacia Blob Storage eliminando archivos destino no existentes localmente\nazcopy sync \"/var/data/logs\" \"https://storagelabaz104.blob.core.windows.net/data-container?[SAS_TOKEN]\" --delete-destination=true"
+        },
+        "lang": "bash"
+      },
+      {
+        "type": "callout",
+        "payload": {
+          "title_es": "Comparativa de Herramientas: AzCopy vs. Azure Storage Explorer",
+          "text_es": "AzCopy es una utilidad CLI compilada en Go que optimiza transferencias asíncronas de alto rendimiento con opciones avanzadas de benchmarking, flags `--cap-mbps` y sincronización unidereccional. Azure Storage Explorer es una interfaz gráfica (GUI) multiplataforma que internamente integra y orquesta AzCopy para las operaciones masivas, pero además permite configurar reglas CORS, administrar ACLs a nivel de directorio en ADLS Gen2 y visualizar tablas y colas."
+        },
+        "lang": null
+      },
+      {
+        "type": "pitfall",
+        "payload": {
+          "text_es": "Intentar crear un recurso compartido de Azure Files con NFS v4.1 en una cuenta de almacenamiento Standard de propósito general fallará. NFS únicamente es compatible con la SKU Premium FileStorage. Asimismo, un recurso NFS no puede ser montado a través de Internet público mediante IP pública; requiere forzosamente conectividad privada (Private Endpoint o Service Endpoint en VNet) y deshabilitar 'Secure transfer required' o manejar túneles seguros dedicados."
+        },
+        "lang": null
+      },
+      {
+        "type": "exam_tip",
+        "payload": {
+          "text_es": "En preguntas de seguridad de AZ-104 donde se requiera conceder acceso sin compartir claves maestras y manteniendo auditoría directa en los logs de Microsoft Entra ID, la respuesta SIEMPRE es 'User Delegation SAS' combinada con RBAC de datos (por ejemplo, Storage Blob Data Contributor), nunca Service SAS ni Account Keys."
+        },
+        "lang": null
+      },
+      {
+        "type": "scenario",
+        "payload": {
+          "title_es": "Caso de Uso: Consolidación Híbrida y Reducción de Almacenamiento Local",
+          "text_es": "Una compañía dispone de una sede central con un Windows Server 2022 que alberga 14 TB de archivos en un volumen NTFS de 16 TB. La capacidad disponible está al 12% y los usuarios acceden predominantemente a los datos generados durante los últimos 15 días. Para evitar adquirir cabinas SAN locales, se despliega Azure File Sync conectando el volumen local como Server Endpoint hacia un recurso Azure File Share de nivel Transaction Optimized. Se habilita Cloud Tiering fijando la directiva de 'Volume Free Space' al 35% y 'Date Policy' a 15 días. Los archivos fríos se reemplazan localmente por archivos con punteros (reparse points) sin consumir espacio en disco físico local, mientras el usuario experimenta una descarga bajo demanda y transparente al abrir cualquier archivo archivado."
+        },
+        "lang": null
+      }
+    ],
+    "questions": [
+      {
+        "n": 0,
+        "type": "mcq",
+        "stem": "Un administrador necesita configurar una regla de Lifecycle Management en un contenedor de Blob Storage para mover objetos que no hayan sido consultados en los últimos 45 días al nivel Cool, y enviarlos al nivel Archive a los 120 días. ¿Qué requisito previo obligatorio debe cumplirse antes de utilizar el criterio de días sin lectura?",
+        "options": [
+          [
+            "a",
+            "Convertir la Storage Account de SKU Standard a Premium BlockBlob."
+          ],
+          [
+            "b",
+            "Habilitar la opción de seguimiento del tiempo de último acceso (Last Access Time Tracking) en la cuenta de almacenamiento."
+          ],
+          [
+            "c",
+            "Desactivar la eliminación temporal (Soft Delete) para contenedores y blobs."
+          ],
+          [
+            "d",
+            "Configurar una clave administrada por el cliente (CMK) mediante Azure Key Vault."
+          ]
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "Las directivas basadas en la última vez que se leyó o escribió un blob dependen del atributo 'lastAccessTime'. Este atributo no se rastrea de forma predeterminada para evitar la sobrecarga de transacciones, por lo que debe habilitarse explícitamente en las propiedades del servicio Blob de la cuenta de almacenamiento.",
+        "_qn": 1
+      },
+      {
+        "n": 0,
+        "type": "multi",
+        "stem": "Se debe implementar un recurso compartido de archivos en Azure Files para servir como almacenamiento persistente de servidores Linux usando NFS v4.1. ¿Cuáles DOS de los siguientes requisitos técnicos son indispensables para habilitar NFS en Azure Files?",
+        "options": [
+          [
+            "a",
+            "Crear la cuenta de almacenamiento con el tipo de rendimiento Premium y tipo de cuenta FileStorage."
+          ],
+          [
+            "b",
+            "Configurar la autenticación Kerberos basada en Microsoft Entra Domain Services."
+          ],
+          [
+            "c",
+            "Conectar el recurso compartido exclusivamente a través de redes privadas mediante Private Endpoints o Service Endpoints."
+          ],
+          [
+            "d",
+            "Habilitar la redundancia geográfica con acceso de lectura (RA-GRS)."
+          ]
+        ],
+        "correct": [
+          "a",
+          "c"
+        ],
+        "explanation": "El protocolo NFS v4.1 en Azure Files solo está disponible en la SKU Premium bajo cuentas de tipo 'FileStorage'. Dado que NFS no cifra el tráfico a nivel de protocolo de la misma manera que SMB 3.0 con cifrado de tránsito integrado, Azure exige que el tráfico se canalice a través de una red virtual privada (mediante Private Endpoints o VNet Service Endpoints).",
+        "_qn": 2
+      },
+      {
+        "n": 0,
+        "type": "mcq",
+        "stem": "Una aplicación web externa requiere acceso temporal de 4 horas para cargar archivos dentro de un contenedor específico en Azure Blob Storage. La política de seguridad corporativa prohíbe exponer las claves primarias/secundarias de la cuenta y exige que el acceso quede registrado con la identidad de un usuario corporativo de Microsoft Entra ID. ¿Qué mecanismo debe implementarse?",
+        "options": [
+          [
+            "a",
+            "Account SAS firmada con la clave primaria de la Storage Account."
+          ],
+          [
+            "b",
+            "Service SAS generada desde Azure Storage Explorer con permisos Write."
+          ],
+          [
+            "c",
+            "User Delegation SAS protegida con credenciales de Microsoft Entra ID."
+          ],
+          [
+            "d",
+            "Rol de RBAC Contributor asignado directamente sobre el recurso de la Storage Account."
+          ]
+        ],
+        "correct": [
+          "c"
+        ],
+        "explanation": "La User Delegation SAS se genera y firma utilizando credenciales de Microsoft Entra ID (en lugar de las claves de la cuenta de almacenamiento). Esto garantiza que no se revelan las claves de almacenamiento y permite revocar el acceso y rastrear la identidad corporativa directamente en los registros de auditoría de Entra ID.",
+        "_qn": 3
+      },
+      {
+        "n": 0,
+        "type": "mcq",
+        "stem": "Usted tiene 50 TB de imágenes almacenadas en el nivel Archive en Azure Blob Storage. Se requiere consultar de urgencia un lote de 2 TB para una auditoría legal en un plazo máximo de 30 minutos. ¿Qué acción debe tomar para que los datos estén disponibles en el menor tiempo posible?",
+        "options": [
+          [
+            "a",
+            "Descargar directamente los datos usando AzCopy con el flag --sync-copy."
+          ],
+          [
+            "b",
+            "Rehidratar los blobs modificando el nivel a Hot seleccionando la prioridad de rehidratación High Priority."
+          ],
+          [
+            "c",
+            "Cambiar el replication SKU de la cuenta de almacenamiento de LRS a GRS."
+          ],
+          [
+            "d",
+            "Configurar un Server Endpoint de Azure File Sync apuntando al contenedor de blobs."
+          ]
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "Los blobs en el nivel Archive están fuera de línea y no pueden leerse directamente; deben ser rehidratados hacia un nivel en línea (Hot o Cool). La rehidratación con prioridad estándar puede tardar hasta 15 horas, mientras que la prioridad 'High Priority' rehidrata blobs de menos de 10 GB habitualmente en menos de una hora (o decenas de minutos), siendo la opción más veloz disponible.",
+        "_qn": 4
+      },
+      {
+        "n": 0,
+        "type": "multi",
+        "stem": "Un administrador planea implementar Azure File Sync para sincronizar una carpeta compartida de un servidor local con Azure Files. ¿Cuáles DOS limitaciones o requisitos deben tenerse en cuenta para la configuración del Server Endpoint?",
+        "options": [
+          [
+            "a",
+            "El volumen del servidor local donde reside el Server Endpoint debe estar formateado en sistema de archivos NTFS."
+          ],
+          [
+            "b",
+            "El Server Endpoint puede configurarse directamente sobre una unidad de red asignada o recurso UNC."
+          ],
+          [
+            "c",
+            "No es posible configurar un Server Endpoint en el volumen del sistema de Windows Server si se habilita Cloud Tiering en versiones antiguas sin soporte."
+          ],
+          [
+            "d",
+            "El recurso compartido de Azure Files (Cloud Endpoint) puede pertenecer a múltiples Sync Groups de forma simultánea."
+          ]
+        ],
+        "correct": [
+          "a",
+          "c"
+        ],
+        "explanation": "Azure File Sync requiere estrictamente que los volúmenes locales estén formateados en NTFS (ReFS, FAT o FAT32 no son compatibles). Asimismo, Cloud Tiering no es compatible en el volumen del sistema operativo (C:) de Windows Server. Por diseño, un Cloud Endpoint (Azure File share) solo puede pertenecer a un único Sync Group.",
+        "_qn": 5
+      }
+    ]
+  },
+  {
+    "n": 303,
+    "domain": 103,
+    "order": 2,
+    "title": "App Service, contenedores y escalado de cómputo",
+    "blocks": [
+      {
+        "type": "objectives",
+        "payload": {
+          "items_es": [
+            "Identificar y seleccionar los niveles de precios (SKU) adecuados en App Service Plans según requisitos de escalabilidad y red.",
+            "Configurar y gestionar ranuras de implementación (Deployment Slots) y ejecutar intercambios (swaps) sin tiempo de inactividad.",
+            "Diferenciar los casos de uso arquitectónicos entre Azure Container Instances (ACI), Azure Container Apps (ACA) y Azure Kubernetes Service (AKS).",
+            "Diseñar e implementar Virtual Machine Scale Sets (VMSS) con políticas de actualización y reglas de autoescalado horizontal.",
+            "Comparar los planes de hospedaje de Azure Functions y configurar parámetros de aplicación vinculados a Azure Key Vault mediante Managed Identities."
+          ]
+        },
+        "lang": null
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "heading_es": "1. Arquitectura de App Service Plans y niveles de SKU",
+          "text_es": "Un App Service Plan define la región, la cantidad de núcleos de cómputo, la memoria RAM y las características de plataforma asignadas a las aplicaciones web alojadas en él. Los niveles se dividen en categorías específicas: Dev/Test (Free F1 y Shared D1 sin SLA ni escalado horizontal; Basic B1-B3 que añade almacenamiento dedicado y SSL pero carece de autoescalado y slots); Production (Standard S1-S3 que admite autoescalado de hasta 10 instancias, 5 deployment slots y copias de seguridad diarias; Premium v3 P1v3-P3v3 que soporta hasta 30 instancias, 20 slots, discos NVMe y VNet Integration regional); e Isolated v2 (I1v2-I6v2), ejecutado en un entorno dedicado (App Service Environment - ASE) dentro de la VNet del cliente, escalando hasta 100 instancias. El cobro se realiza por el plan completo por segundo, independientemente de cuántas aplicaciones web se ejecuten sobre dicha infraestructura."
+        },
+        "lang": null
+      },
+      {
+        "type": "comparison_table",
+        "payload": {
+          "title_es": "Matriz de capacidades por SKU de Azure App Service",
+          "headers": [
+            "Característica",
+            "Basic (B1-B3)",
+            "Standard (S1-S3)",
+            "Premium v3 (P1v3-P3v3)",
+            "Isolated v2 (I1v2-I6v2)"
+          ],
+          "rows": [
+            [
+              "Autoescalado horizontal",
+              "No (Escalado manual)",
+              "Hasta 10 instancias",
+              "Hasta 30 instancias",
+              "Hasta 100 instancias"
+            ],
+            [
+              "Ranuras de implementación (Slots)",
+              "0",
+              "5",
+              "20",
+              "20"
+            ],
+            [
+              "Integración de red virtual (VNet)",
+              "No",
+              "Sí (Regional)",
+              "Sí (Regional)",
+              "Nativo en subred (ASEv3)"
+            ],
+            [
+              "SLA de disponibilidad",
+              "99.95%",
+              "99.95%",
+              "99.95%",
+              "99.95%"
+            ],
+            [
+              "Copias de seguridad automáticas",
+              "No",
+              "Hasta 10 veces/día",
+              "Hasta 50 veces/día",
+              "Hasta 50 veces/día"
+            ]
+          ],
+          "exam_tip_es": "Para el examen AZ-104, si el enunciado exige 'auto-scale' o 'deployment slots', el SKU mínimo viable que debes seleccionar en las respuestas es Standard (S1). Basic no admite ninguna de estas dos funciones."
+        },
+        "lang": null
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "heading_es": "2. Ranuras de implementación (Deployment Slots) y ciclo de vida de swap",
+          "text_es": "Las ranuras de implementación son instancias dinámicas de App Service independientes que ejecutan su propia copia del código y consumen recursos del App Service Plan compartido. Al realizar una operación de intercambio (Swap), Azure asegura un tiempo de inactividad cero (zero-downtime) precalentando la ranura de destino antes de redirigir el tráfico HTTP: se inician las instancias de trabajo, se envían solicitudes de precalentamiento a la ruta especificada y, tras responder positivamente, las reglas de enrutamiento del balanceador interno conmutan las direcciones IP virtuales. Ciertas configuraciones se transfieren con el código (non-sticky), mientras que otras permanecen vinculadas al entorno físico (sticky o 'deployment slot settings'). El tráfico en producción puede distribuirse de manera porcentual entre ranuras (Traffic Routing) para realizar pruebas A/B o canary deployments sin reconfiguración DNS externa."
+        },
+        "lang": null
+      },
+      {
+        "type": "callout",
+        "payload": {
+          "title_es": "Comportamiento de configuraciones en el Swap",
+          "text_es": "Configuraciones que NO viajan (permanecen fijas si se marcan como slot settings): Cadenas de conexión de base de datos de producción/staging, Application Settings marcadas explícitamente como 'Deployment slot setting', asignaciones de IP y certificados SSL. Configuraciones que SÍ viajan en el intercambio: Versión del framework (.NET, Node, etc.), endpoints de WebSockets y cadenas de conexión generales no ancladas."
+        },
+        "lang": null
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "heading_es": "3. Comparación de arquitecturas de contenedores: ACI vs ACA vs AKS",
+          "text_es": "Azure ofrece tres plataformas clave para la ejecución de contenedores. Azure Container Instances (ACI) representa cómputo sin servidor para contenedores aislados o Container Groups con facturación exacta por segundo de vCPU y memoria; arranca en segundos y es óptimo para tareas batch, pipelines de CI/CD o procesamiento de eventos sin sobrecarga operativa, pero no ofrece escalado automático nativo ni orquestación avanzada. Azure Container Apps (ACA), basado en Kubernetes, KEDA y Envoy, está optimizado para microservicios y APIs; soporta escalado a cero (scale-to-zero), autoescalado basado en tráfico HTTP o colas de Azure Service Bus y divisiones de tráfico de revisiones sin exponer la complejidad de la infraestructura. Azure Kubernetes Service (AKS) proporciona un plano de control Kubernetes completo administrado, con soporte integral para Service Meshes, operadores personalizados, múltiples node pools heterogéneos y control granular sobre redes complejas (Azure CNI)."
+        },
+        "lang": null
+      },
+      {
+        "type": "diagram",
+        "payload": {
+          "mermaid": "graph TD\n    A[¿Requieres ejecutar contenedores en Azure?] --> B{¿Necesitas orquestación completa de K8s / APIs nativas?}\n    B -- Sí --> C[Azure Kubernetes Service - AKS]\n    B -- No --> D{¿Microservicios con escalado a cero y HTTP/KEDA?}\n    D -- Sí --> E[Azure Container Apps - ACA]\n    D -- No --> F[Azure Container Instances - ACI]\n    F --> G[Tareas Batch / Cargas efímeras]"
+        },
+        "lang": null
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "heading_es": "4. Virtual Machine Scale Sets (VMSS) y escalado elástico",
+          "text_es": "Los Virtual Machine Scale Sets permiten desplegar y administrar un grupo homogéneo de máquinas virtuales balanceadas automáticamente. En el modelo de orquestación Uniform, todas las instancias son idénticas y se actualizan según la directiva configurada: Manual, Rolling (actualiza en lotes controlados para preservar la capacidad disponible) o Automatic (actualiza todas las máquinas inmediatamente con riesgo de degradación temporal). Las reglas de escalado métrico evalúan contadores de Azure Monitor (como uso promedio de CPU > 75% durante 10 minutos) e incrementan o reducen el recuento de instancias respetando límites mínimos, máximos y períodos de enfriamiento (cooldown). La característica de sobredimensionamiento (Overprovisioning) aprovisiona intencionalmente más VMs de las solicitadas para descartar las que tarden más en iniciar, reduciendo el tiempo total de escalado sin costo adicional."
+        },
+        "lang": null
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "heading_es": "5. Azure Functions y referencia segura de secretos",
+          "text_es": "Azure Functions ofrece tres modelos de alojamiento: Consumption Plan (escalado completamente serverless de 0 a 200 instancias, timeout por defecto de 5 min extensible a 10 min, susceptible a cold starts); Premium Plan (EP1-EP3, instancias precalentadas que eliminan el cold start, integración con VNet nativa y timeout ilimitado); y Dedicated Plan (utiliza un App Service Plan existente). Para la gestión de configuraciones críticas y cadenas de conexión, se debe evitar el texto plano en Application Settings. La arquitectura recomendada utiliza referencias de Azure Key Vault con la sintaxis '@Microsoft.KeyVault(SecretUri=https://<vault-name>.vault.azure.net/secrets/<secret-name>/<version>)'. La aplicación web o Function accede a los secretos mediante una Managed Identity (User-Assigned o System-Assigned) con el rol RBAC 'Key Vault Secrets User' asignado sobre el almacén."
+        },
+        "lang": null
+      },
+      {
+        "type": "steps",
+        "payload": {
+          "title_es": "Configuración de Key Vault Reference con Managed Identity en App Service",
+          "items_es": [
+            "Habilitar System-Assigned Managed Identity en el recurso de App Service o Azure Function desde la sección Identity.",
+            "Acceder a Azure Key Vault y asignar el rol RBAC 'Key Vault Secrets User' a la identidad administrada de la aplicación.",
+            "Crear el secreto requerido dentro del Key Vault (por ejemplo, 'DbConnectionString') y copiar su Secret Identifier (URI).",
+            "Navegar a App Service > Configuration > Application Settings y crear un nuevo parámetro con el valor '@Microsoft.KeyVault(SecretUri=<URI_del_secreto>)'.",
+            "Guardar la configuración; validar que el icono cambie a un check verde indicando resolución exitosa del secreto desde Key Vault."
+          ]
+        },
+        "lang": null
+      },
+      {
+        "type": "cli",
+        "payload": {
+          "caption_es": "Creación de ranura de staging, configuración de regla de swap y escalado de VMSS",
+          "code": "# 1. Crear un deployment slot de staging en App Service\naz webapp deployment slot create \\\n  --resource-group rg-prod-compute \\\n  --name app-eshop-core \\\n  --slot staging\n\n# 2. Realizar un swap de staging a producción asegurando warmup\naz webapp deployment slot swap \\\n  --resource-group rg-prod-compute \\\n  --name app-eshop-core \\\n  --slot staging \\\n  --target-slot production\n\n# 3. Escalar manualmente un Virtual Machine Scale Set a 5 instancias\naz vmss scale \\\n  --resource-group rg-prod-compute \\\n  --name vmss-frontend-prod \\\n  --new-capacity 5"
+        },
+        "lang": "bash"
+      },
+      {
+        "type": "pitfall",
+        "payload": {
+          "text_es": "El Overprovisioning en VMSS viene activado por defecto. Si tu arquitectura utiliza direcciones IP públicas por instancia o una subred con máscara reducida (ej. /28), el escalado puede fallar abruptamente debido a que Azure intentará solicitar transitoriamente más IPs de las disponibles en el espacio de direcciones para luego cancelar las instancias excedentes."
+        },
+        "lang": null
+      },
+      {
+        "type": "exam_tip",
+        "payload": {
+          "text_es": "Recuerda para el examen: El Application Setting 'WEBSITE_CONTENTAZUREFILECONNECTIONSTRING' y 'WEBSITE_CONTENTSHARE' son exclusivos y obligatorios en los planes Consumption y Premium de Azure Functions para montar el almacenamiento de archivos SMB que contiene el código. Modificar o eliminar estas variables romperá de inmediato la ejecución de la función."
+        },
+        "lang": null
+      },
+      {
+        "type": "scenario",
+        "payload": {
+          "title_es": "Despliegue de comercio electrónico con tolerancia cero a caídas y seguridad estricta",
+          "text_es": "Una compañía retail requiere desplegar su tienda web en App Service y un worker de procesamiento de pedidos en segundo plano. La aplicación web debe soportar hasta 25 instancias durante el Black Friday, admitir canary testing enviando un 10% del tráfico a nuevas versiones sin tiempo de inactividad y consumir credenciales de PostgreSQL sin almacenar contraseñas en el portal ni en archivos JSON de código. El worker debe integrarse en la red virtual privada para acceder a la base de datos sin latencia de inicio en frío.\n\nSolución implementada:\n1. Se aprovisiona un App Service Plan en SKU Premium v3 (P2v3), el cual soporta hasta 30 instancias y ranuras de implementación.\n2. Se crea una ranura 'staging' con un 10% de enrutamiento de tráfico hacia la versión candidata; tras la validación, se ejecuta un swap sin caída hacia producción.\n3. Para las credenciales, se habilita una System-Assigned Managed Identity en la app, se otorga el rol 'Key Vault Secrets User' en Azure Key Vault y se inserta la referencia '@Microsoft.KeyVault(...)'.\n4. Para el worker en segundo plano, se implementa una Azure Function bajo el plan Premium (Elastic Premium EP1), garantizando ejecución continua, pre-warmed instances sin cold start e integración regional con la VNet corporativa."
+        },
+        "lang": null
+      }
+    ],
+    "questions": [
+      {
+        "n": 0,
+        "type": "mcq",
+        "stem": "Una organización tiene una aplicación web alojada en Azure App Service bajo un plan de nivel Standard (S1). La aplicación tiene dos ranuras: 'production' y 'staging'. En 'staging', se define un Application Setting con el nombre 'DatabaseServer' con el valor 'sql-staging.database.windows.net' y se activa la casilla 'Deployment slot setting'. En 'production', el valor es 'sql-prod.database.windows.net'. ¿Qué ocurrirá con el valor de 'DatabaseServer' en la ranura de producción tras ejecutar una acción de Swap?",
+        "options": [
+          [
+            "a",
+            "El valor en producción cambiará a 'sql-staging.database.windows.net' porque todos los parámetros viajan en el swap."
+          ],
+          [
+            "b",
+            "El valor en producción se mantendrá como 'sql-prod.database.windows.net' porque la configuración marcada como 'Deployment slot setting' permanece fija en su respectiva ranura."
+          ],
+          [
+            "c",
+            "El intercambio fallará porque ambas ranuras tienen valores distintos en la misma clave de configuración."
+          ],
+          [
+            "d",
+            "El swap completará la operación, pero la ranura de producción se reiniciará en bucle hasta que se elimine la etiqueta de 'Deployment slot setting'."
+          ]
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "Al marcar una variable como 'Deployment slot setting' (sticky setting), Azure garantiza que el valor permanezca anclado a la ranura donde se configuró. Durante el swap, el código y el contenido se intercambian, pero los ajustes anclados conservan su valor en sus ranuras respectivas, impidiendo que producción apunte por error a la base de datos de pruebas.",
+        "_qn": 1
+      },
+      {
+        "n": 0,
+        "type": "mcq",
+        "stem": "Un arquitecto necesita diseñar un microservicio basado en contenedores que procese mensajes de colas de Azure Service Bus. El microservicio debe poder escalar automáticamente a cero instancias cuando no haya mensajes pendientes para minimizar costes y admitir división de tráfico entre versiones de contenedores. El equipo no desea administrar clústeres de Kubernetes ni operar nodos subyacentes. ¿Cuál es el servicio de cómputo más adecuado?",
+        "options": [
+          [
+            "a",
+            "Azure Container Instances (ACI)"
+          ],
+          [
+            "b",
+            "Azure Kubernetes Service (AKS) con node pools de Spot"
+          ],
+          [
+            "c",
+            "Azure Container Apps (ACA)"
+          ],
+          [
+            "d",
+            "Azure App Service bajo nivel Basic (B1)"
+          ]
+        ],
+        "correct": [
+          "c"
+        ],
+        "explanation": "Azure Container Apps (ACA) está diseñado sobre KEDA y Envoy para cargas de trabajo de microservicios basadas en contenedores sin servidor; proporciona escalado a cero guiado por métricas/eventos (como Service Bus) y soporte nativo de gestión de tráfico de revisiones. ACI no escala de forma reactiva a cero mediante triggers de eventos sin orquestación externa, y AKS exige administración del clúster.",
+        "_qn": 2
+      },
+      {
+        "n": 0,
+        "type": "multi",
+        "stem": "Una empresa desea alojar una API empresarial en Azure App Service. Los requerimientos no funcionales exigen: (1) escalado automático de hasta 8 instancias según uso de CPU, (2) integración con una VNet local mediante VNet Integration, y (3) mantener los costos al nivel mínimo posible que cumpla dichos requerimientos. ¿Qué dos niveles de App Service Plan son los mínimos para cubrir estas condiciones?",
+        "options": [
+          [
+            "a",
+            "Free (F1)"
+          ],
+          [
+            "b",
+            "Basic (B2)"
+          ],
+          [
+            "c",
+            "Standard (S1)"
+          ],
+          [
+            "d",
+            "Premium v3 (P1v3)"
+          ],
+          [
+            "e",
+            "Shared (D1)"
+          ]
+        ],
+        "correct": [
+          "c",
+          "d"
+        ],
+        "explanation": "El nivel Basic no soporta reglas de autoescalado basado en métricas (solo escalado manual) ni ofrece VNet Integration completa de nivel empresarial. Standard (S1) es el SKU mínimo que satisface autoescalado (hasta 10 instancias) e integración con VNet. Premium v3 (P1v3) también cumple todos los requisitos técnicos. Free y Shared carecen de autoescalado, SLA y VNet integration.",
+        "_qn": 3
+      },
+      {
+        "n": 0,
+        "type": "mcq",
+        "stem": "Tienes un Virtual Machine Scale Set (VMSS) con modo de orquestación Uniform y directiva de actualización (Upgrade Policy) configurada en 'Manual'. Se publica una nueva imagen personalizada en Azure Compute Gallery y se actualiza el modelo del VMSS para apuntar a la nueva versión de la imagen. ¿Qué ocurre con las máquinas virtuales existentes del conjunto de escalado de forma inmediata?",
+        "options": [
+          [
+            "a",
+            "Todas las instancias se reinician automáticamente y aplican la nueva imagen."
+          ],
+          [
+            "b",
+            "Las instancias aplican la imagen en bloques secuenciales garantizando el SLA de disponibilidad."
+          ],
+          [
+            "c",
+            "Las instancias existentes continúan ejecutando la versión previa de la imagen hasta que un administrador ejecute explícitamente una operación de actualización (Upgrade) sobre cada una."
+          ],
+          [
+            "d",
+            "El VMSS marca todas las instancias existentes como 'Unhealthy' y aprovisiona nuevas instancias en paralelo."
+          ]
+        ],
+        "correct": [
+          "c"
+        ],
+        "explanation": "Cuando la directiva de actualización es 'Manual', actualizar el modelo del VMSS (model definition) no altera las instancias en ejecución. Cada instancia permanece en su versión previa hasta que se invoque manualmente el comando 'az vmss update-instances' o se seleccione 'Upgrade' en el portal sobre las instancias deseadas.",
+        "_qn": 4
+      },
+      {
+        "n": 0,
+        "type": "mcq",
+        "stem": "Un desarrollador despliega una aplicación en Azure Functions que debe conectarse a una base de datos local a través de ExpressRoute. Las ejecuciones no deben experimentar latencias iniciales por 'inicio en frío' (cold start), pero el presupuesto exige que no se facture cómputo constante al 100% de un servidor dedicado cuando no haya ejecuciones. ¿Qué plan de Azure Functions debe seleccionarse?",
+        "options": [
+          [
+            "a",
+            "Consumption Plan"
+          ],
+          [
+            "b",
+            "Dedicated Plan (App Service Plan S1)"
+          ],
+          [
+            "c",
+            "Premium Plan (Elastic Premium)"
+          ],
+          [
+            "d",
+            "Isolated Plan (ASEv3)"
+          ]
+        ],
+        "correct": [
+          "c"
+        ],
+        "explanation": "El plan Premium de Azure Functions (Elastic Premium) está específicamente diseñado para suprimir el cold start mediante instancias precalentadas (pre-warmed), incluye VNet Integration regional de forma predeterminada para comunicarse a través de ExpressRoute y escala elásticamente sin pagar la capacidad completa de una máquina dedicada cuando baja la demanda.",
+        "_qn": 5
+      }
+    ]
+  },
+  {
+    "n": 304,
+    "domain": 104,
+    "order": 2,
+    "title": "DNS, VNet Peering y conectividad privada",
+    "blocks": [
+      {
+        "type": "objectives",
+        "payload": {
+          "items_es": [
+            "Diseñar y configurar VNet Peering local y global gestionando transitividad y Gateway Transit.",
+            "Implementar Azure Private DNS Zones, enlaces de resolución y autorregistro dinámico.",
+            "Evaluar diferencias arquitectónicas entre Service Endpoints y Private Endpoints con Private Link.",
+            "Administrar tablas de enrutamiento personalizadas (UDR) y comprender la precedencia frente a rutas del sistema.",
+            "Comparar las capacidades de conectividad híbrida entre Azure VPN Gateway y ExpressRoute."
+          ]
+        },
+        "lang": null
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "heading_es": "1. Arquitectura y comportamiento de VNet Peering",
+          "text_es": "VNet Peering interconecta redes virtuales mediante la red troncal de Microsoft sin pasar por la red pública de Internet, manteniendo un rendimiento idéntico al tráfico dentro de una misma VNet y con cifrado subyacente. Puede ser local (misma región) o global (entre diferentes regiones de Azure). El requisito crítico es la no superposición de espacios de direcciones IPv4/IPv6; si existe solapamiento en cualquier prefijo CIDR, la relación de emparejamiento no podrá establecerse. De forma predeterminada, VNet Peering no es transitivo: si la red virtual A está emparejada con la B, y la B con la C, la red virtual A no puede comunicarse con la red virtual C a través de B. Para habilitar dicha comunicación se requiere un Network Virtual Appliance (NVA) en la red central o configurar la opción 'Allow Gateway Transit' junto a 'Use Remote Gateways' para compartir puertas de enlace VPN o ExpressRoute."
+        },
+        "lang": null
+      },
+      {
+        "type": "pitfall",
+        "payload": {
+          "text_es": "VNet Peering requiere dos enlaces bidireccionales independientes. Si configuras el emparejamiento desde VNet-A hacia VNet-B, el estado quedará en 'Initiated'. Hasta que no se configure explícitamente el enlace de vuelta desde VNet-B hacia VNet-A, el estado no cambiará a 'Connected' y ningún paquete podrá fluir entre ambas redes."
+        },
+        "lang": null
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "heading_es": "2. Azure DNS: Zonas públicas y Private DNS Zones",
+          "text_es": "Azure DNS aloja registros DNS públicos utilizando servidores de nombres Anycast distribuidos globalmente, permitiendo asociar dominios personalizados con alta disponibilidad mediante SLA del 100%. Para entornos corporativos internos, Azure Private DNS Zones proporciona resolución de nombres autoritativa para VNets sin necesidad de desplegar controladores de dominio ni reenviadores DNS. El servicio opera internamente a través de la dirección IP virtual reservada 168.63.129.16. Las zonas privadas se vinculan a las VNets mediante dos modalidades: Virtual Network Link estándar (solo resolución de consultas) y Virtual Network Link con Auto-Registration activado. Una Private DNS Zone admite hasta 100 redes virtuales con autorregistro, registrando dinámicamente registros A para las máquinas virtuales creadas, mientras que una VNet específica solo puede vincularse con autorregistro a una única zona DNS privada a la vez."
+        },
+        "lang": null
+      },
+      {
+        "type": "diagram",
+        "payload": {
+          "mermaid": "graph LR\n    subgraph Hub_VNet [Hub VNet: 10.0.0.0/16]\n        NVA[NVA Firewall / Gateway]\n        DNS[Azure Private DNS: privatelink.blob.core.windows.net]\n    end\n    subgraph Spoke_A [Spoke A: 10.1.0.0/16]\n        VM1[VM Workload A]\n    end\n    subgraph Spoke_B [Spoke B: 10.2.0.0/16]\n        PE[Private Endpoint: 10.2.1.5]\n        ST[Storage Account PaaS]\n        PE -.-> ST\n    end\n    Spoke_A <-->|VNet Peering| Hub_VNet\n    Hub_VNet <-->|VNet Peering| Spoke_B\n    VM1 -->|UDR: 10.2.0.0/16 -> Next Hop NVA| NVA\n    NVA -->|Forward| PE"
+        },
+        "lang": null
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "heading_es": "3. Conectividad privada a servicios PaaS: Service Endpoints vs Private Endpoints",
+          "text_es": "Service Endpoints optimizan la ruta hacia servicios PaaS (como Azure Storage o Azure SQL Database) manteniendo la identidad de la subred de origen mediante la inyección de una ruta de sistema en la tabla de rutas hacia la red troncal de Azure. No obstante, el servicio de destino sigue manteniendo su dirección IP pública, por lo que no es accesible directamente desde redes on-premises a través de VPN o ExpressRoute sin un proxy intermedio. En contraste, Private Endpoint (impulsado por Private Link) asigna una tarjeta de red virtual (NIC) con una dirección IP privada perteneciente al espacio de direccionamiento de la propia subred del cliente. Esto transforma el recurso PaaS en un nodo interno de la VNet, garantizando que el tráfico no abandone el perímetro privado y permitiendo el acceso híbrido nativo sin exponer endpoints públicos en Internet."
+        },
+        "lang": null
+      },
+      {
+        "type": "comparison_table",
+        "payload": {
+          "title_es": "Diferencias arquitectónicas: Service Endpoints frente a Private Endpoints",
+          "headers": [
+            "Característica",
+            "Service Endpoints",
+            "Private Endpoints (Private Link)"
+          ],
+          "rows": [
+            [
+              "Dirección IP del recurso",
+              "Dirección IP pública enrutada por el backbone de Azure",
+              "Dirección IP privada extraída de la subred local"
+            ],
+            [
+              "Acceso híbrido (VPN / ExpressRoute)",
+              "No compatible nativamente sin intermediación de NVA",
+              "Compatible de forma nativa desde on-premises"
+            ],
+            [
+              "Protección contra filtración de datos",
+              "Amplia a nivel de servicio (mitigada por Service Endpoint Policies)",
+              "Granular: apunta a una instancia específica del recurso PaaS"
+            ],
+            [
+              "Impacto en NSG de la subred",
+              "Las reglas NSG aplican al tráfico saliente mediante Service Tags",
+              "Requiere habilitar Network Policies for Private Endpoints para aplicar NSG"
+            ]
+          ],
+          "exam_tip_es": "Recuerda que para asociar un NSG a una subred que contiene Private Endpoints, la directiva de red 'PrivateEndpointNetworkPolicies' debe cambiarse a 'Enabled'; por defecto está 'Disabled'."
+        },
+        "lang": null
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "heading_es": "4. Enrutamiento en Azure: Rutas del sistema y User-Defined Routes (UDR)",
+          "text_es": "Azure enruta automáticamente el tráfico entre subredes, redes emparejadas e Internet mediante rutas del sistema predeterminadas. Toda tabla de rutas incluye prefijos automáticos como VNet local, 0.0.0.0/0 hacia Internet, y rangos RFC 1918 descartados de fábrica. Para forzar la inspección de paquetes a través de un firewall o NVA, se configuran User-Defined Routes (UDR) dentro de un Route Table asociado a una subred. La regla de selección de ruta sigue el principio de Longest Prefix Match (LPM). En caso de existir prefijos con idéntica longitud de máscara, la precedencia es: primero las UDR, segundo las rutas aprendidas vía BGP (ExpressRoute o VPN Gateway), y en último lugar las rutas del sistema predeterminadas. Si se requiere inspeccionar todo el tráfico saliente a Internet, se declara una UDR con prefijo 0.0.0.0/0 apuntando al Virtual Appliance."
+        },
+        "lang": null
+      },
+      {
+        "type": "cli",
+        "payload": {
+          "caption_es": "Creación de Route Table con UDR que redirige el tráfico saliente a un NVA y asociación a subred",
+          "code": "az network route-table create \\\n  --name RT-Workload-Prod \\\n  --resource-group RG-Networking \\\n  --location westeurope\n\naz network route-table route create \\\n  --name RouteToFirewall \\\n  --resource-group RG-Networking \\\n  --route-table-name RT-Workload-Prod \\\n  --address-prefix 0.0.0.0/0 \\\n  --next-hop-type VirtualAppliance \\\n  --next-hop-ip-address 10.0.1.4\n\naz network vnet subnet update \\\n  --name Subnet-Workloads \\\n  --vnet-name VNet-Spoke01 \\\n  --resource-group RG-Networking \\\n  --route-table RT-Workload-Prod"
+        },
+        "lang": "bash"
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "heading_es": "5. Conectividad híbrida: Azure VPN Gateway y ExpressRoute",
+          "text_es": "La conectividad híbrida enlaza centros de datos locales con la nube de Azure mediante dos opciones principales. Azure VPN Gateway establece túneles IPSec/IKE (Site-to-Site o Point-to-Site) cifrados a través de la Internet pública. Admite modelos activo-pasivo o activo-activo con enrutamiento dinámico BGP, ofreciendo anchos de banda máximos de hasta 10 Gbps en las SKU VpnGw5 de Generación 2 con un SLA de disponibilidad de hasta el 99.99% cuando se despliega en zonas de disponibilidad. Por otro lado, ExpressRoute proporciona conexiones privadas de capa 3 dedicadas mediante un proveedor de conectividad, sin transitar por Internet. ExpressRoute ofrece circuitos de 50 Mbps a 100 Gbps, latencias deterministas y un SLA del 99.95%, admitiendo Peering privado (para VNets) y Microsoft Peering (para endpoints públicos de Microsoft 365 y Azure PaaS)."
+        },
+        "lang": null
+      },
+      {
+        "type": "scenario",
+        "payload": {
+          "title_es": "Escenario: Inspección obligatoria de tráfico inter-spoke y resolución de nombres corporativa",
+          "text_es": "Una empresa despliega una arquitectura Hub-and-Spoke. Se requiere que todo el tráfico entre Spoke-1 (10.1.0.0/16) y Spoke-2 (10.2.0.0/16) pase obligatoriamente por un Azure Firewall en la Hub VNet (10.0.1.4), impidiendo la comunicación directa. Además, las máquinas de ambos spokes deben resolver los recursos de una Azure Private DNS Zone vinculada centralmente. Solución técnica: 1) Crear VNet Peering entre Spoke-1 y Hub, y entre Spoke-2 y Hub (sin peering directo entre spokes). 2) Crear un Route Table en cada Spoke con una UDR: en Spoke-1, prefijo 10.2.0.0/16 con Next Hop 'VirtualAppliance' (10.0.1.4); en Spoke-2, prefijo 10.1.0.0/16 con Next Hop 'VirtualAppliance' (10.0.1.4). 3) Vincular la Private DNS Zone a la Hub VNet y a ambas Spoke VNets mediante Virtual Network Links."
+        },
+        "lang": null
+      },
+      {
+        "type": "exam_tip",
+        "payload": {
+          "text_es": "En preguntas de examen sobre ExpressRoute vs VPN Gateway como respaldo: ExpressRoute y VPN Gateway pueden coexistir en la misma subred 'GatewaySubnet'. Para que la VPN actúe como backup conmutado automáticamente ante caídas del circuito ExpressRoute, ambos deben implementar BGP dinámico, asegurando que el circuito ExpressRoute anuncie rutas más específicas o con un peso mayor frente a la VPN."
+        },
+        "lang": null
+      }
+    ],
+    "questions": [
+      {
+        "n": 0,
+        "type": "mcq",
+        "stem": "Tiene tres redes virtuales en Azure: VNet1, VNet2 y VNet3. Ha configurado VNet Peering entre VNet1 y VNet2, y entre VNet2 y VNet3. No existen Network Virtual Appliances ni puertas de enlace desplegadas. ¿Qué máquinas virtuales pueden comunicarse directamente entre sí utilizando direcciones IP privadas?",
+        "options": [
+          [
+            "a",
+            "Todas las máquinas virtuales de VNet1, VNet2 y VNet3 pueden comunicarse entre sí."
+          ],
+          [
+            "b",
+            "Las máquinas de VNet1 pueden comunicarse con VNet2, y las de VNet2 con VNet3, pero VNet1 no puede comunicarse con VNet3."
+          ],
+          [
+            "c",
+            "Ninguna máquina virtual puede comunicarse hasta configurar una tabla de enrutamiento personalizada (UDR)."
+          ],
+          [
+            "d",
+            "Solo las máquinas virtuales que residen dentro de la misma VNet pueden comunicarse."
+          ]
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "VNet Peering es una relación no transitiva. El emparejamiento entre VNet1-VNet2 y VNet2-VNet3 no habilita el flujo de paquetes directo entre VNet1 y VNet3. Para lograrlo, se necesita un peering directo entre VNet1 y VNet3, o bien un NVA en VNet2 con UDRs apropiadas.",
+        "_qn": 1
+      },
+      {
+        "n": 0,
+        "type": "multi",
+        "stem": "Desea implementar una Azure Private DNS Zone llamada 'corp.contoso.com' para tres redes virtuales (VNet-A, VNet-B y VNet-C). Se requiere que las máquinas virtuales de VNet-A registren automáticamente sus nombres de host en la zona y que las tres VNets puedan resolver dichos registros. ¿Cuáles de las siguientes DOS acciones debe ejecutar? (Seleccione dos)",
+        "options": [
+          [
+            "a",
+            "Configurar un Virtual Network Link desde la zona hacia VNet-A habilitando la opción 'Enable auto-registration'."
+          ],
+          [
+            "b",
+            "Habilitar 'Enable auto-registration' en los tres Virtual Network Links de VNet-A, VNet-B y VNet-C."
+          ],
+          [
+            "c",
+            "Configurar Virtual Network Links estándar sin autorregistro desde la zona hacia VNet-B y VNet-C."
+          ],
+          [
+            "d",
+            "Desplegar un DNS forwarder en cada una de las subredes de VNet-B y VNet-C."
+          ]
+        ],
+        "correct": [
+          "a",
+          "c"
+        ],
+        "explanation": "El requerimiento indica que solo las VMs de VNet-A deben registrarse automáticamente, lo que se logra con un enlace con auto-registration activado. VNet-B y VNet-C solo requieren resolver registros, por lo que basta con crear enlaces de red virtual estándar sin autorregistro. La opción B registraría todas las VMs (no solicitado), y la D es innecesaria.",
+        "_qn": 2
+      },
+      {
+        "n": 0,
+        "type": "mcq",
+        "stem": "Una subred tiene asociada una tabla de rutas con una UDR para el prefijo 10.0.0.0/16 cuyo tipo de próximo salto es 'VirtualAppliance'. Dicha subred también aprende una ruta BGP para el prefijo 10.0.0.0/16 a través de un circuito de ExpressRoute. ¿A través de qué próximo salto enrutará Azure los paquetes con destino a la dirección 10.0.2.15?",
+        "options": [
+          [
+            "a",
+            "Hacia el circuito de ExpressRoute mediante BGP, porque las rutas externas tienen mayor prioridad."
+          ],
+          [
+            "b",
+            "Hacia el VirtualAppliance definido en la UDR, debido a que las UDR tienen prioridad sobre las rutas BGP para idéntica longitud de prefijo."
+          ],
+          [
+            "c",
+            "Azure balanceará la carga de forma equitativa (ECMP) entre el Virtual Appliance y el Gateway de ExpressRoute."
+          ],
+          [
+            "d",
+            "El tráfico se descartará porque existe un conflicto de enrutamiento no resuelto."
+          ]
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "Cuando dos rutas tienen exactamente la misma longitud de prefijo (en este caso /16), Azure evalúa el orden de precedencia: 1) UDR, 2) Rutas BGP, 3) Rutas del sistema. Por lo tanto, la UDR anula a la ruta propagada por BGP.",
+        "_qn": 3
+      },
+      {
+        "n": 0,
+        "type": "mcq",
+        "stem": "Debe proporcionar acceso exclusivo y estrictamente privado desde máquinas on-premises hacia una cuenta de Azure Blob Storage mediante un túnel VPN Site-to-Site existente. El endpoint no debe tener conectividad desde Internet. ¿Qué solución debe implementar?",
+        "options": [
+          [
+            "a",
+            "Configurar un Service Endpoint para Microsoft.Storage en la subred GatewaySubnet."
+          ],
+          [
+            "b",
+            "Configurar un Private Endpoint para el recurso blob de la cuenta de Storage y configurar la resolución DNS adecuada."
+          ],
+          [
+            "c",
+            "Crear una Service Endpoint Policy vinculada a la red on-premises."
+          ],
+          [
+            "d",
+            "Implementar Azure Front Door con un origen de backend apuntando a la cuenta de almacenamiento."
+          ]
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "Los Service Endpoints no son enrutables desde redes locales a través de VPN o ExpressRoute de forma directa; además, el recurso mantiene una IP pública. Private Endpoint asigna una IP privada de la VNet al recurso PaaS, permitiendo el tráfico cifrado desde on-premises a través de la VPN y habilitando el bloqueo total del acceso de red público en la cuenta de Storage.",
+        "_qn": 4
+      },
+      {
+        "n": 0,
+        "type": "multi",
+        "stem": "Una organización requiere conectar su oficina corporativa con Azure utilizando ExpressRoute y necesita planificar alta disponibilidad y compatibilidad de servicios. ¿Cuáles DOS de las siguientes afirmaciones sobre ExpressRoute son correctas? (Seleccione dos)",
+        "options": [
+          [
+            "a",
+            "ExpressRoute encripta el tráfico de manera predeterminada en la capa 3 utilizando IPSec sin configuración adicional."
+          ],
+          [
+            "b",
+            "Cada circuito de ExpressRoute incluye de forma predeterminada dos conexiones redundantes a dos enrutadores perimetrales (MSEE) de Microsoft en una ubicación de peering."
+          ],
+          [
+            "c",
+            "Para acceder a máquinas virtuales en VNets privadas se utiliza Azure Private Peering."
+          ],
+          [
+            "d",
+            "ExpressRoute requiere que el tráfico atraviese la Internet pública antes de alcanzar la red troncal de Microsoft."
+          ]
+        ],
+        "correct": [
+          "b",
+          "c"
+        ],
+        "explanation": "ExpressRoute proporciona conectividad física redundante obligatoria dual (conexiones activas a dos MSEE) para cumplir su SLA de 99.95%, y el Private Peering es el mecanismo diseñado para conectar directamente a las VNets de Azure. No cifra el tráfico de forma predeterminada (para cifrar se debe usar MACsec o IPSec sobre ExpressRoute) y no transita por la Internet pública.",
+        "_qn": 5
+      }
+    ]
+  },
+  {
+    "n": 305,
+    "domain": 105,
+    "order": 2,
+    "title": "Azure Monitor, Alertas, Backup y Site Recovery",
+    "blocks": [
+      {
+        "type": "objectives",
+        "payload": {
+          "items_es": [
+            "Configurar y analizar métricas y registros mediante Azure Monitor y Log Analytics Workspace.",
+            "Escribir consultas KQL esenciales y diseñar reglas de alerta con Action Groups.",
+            "Implementar Application Insights y pruebas de disponibilidad para servicios web.",
+            "Gestionar Azure Backup mediante Recovery Services Vault y Backup Vault con directivas de retención.",
+            "Implementar Azure Site Recovery (ASR) garantizando metas de RPO y RTO ante contingencias.",
+            "Diagnosticar la conectividad de red con herramientas de Network Watcher."
+          ]
+        },
+        "lang": null
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "heading_es": "1. Azure Monitor, Métricas y Log Analytics Workspace",
+          "text_es": "Azure Monitor es la solución centralizada para la recolección, análisis y actuación sobre la telemetría de recursos en Azure y entornos híbridos. Separa los datos en dos pilares fundamentales: métricas y registros (logs). Las métricas son valores numéricos ligeros recopilados a intervalos regulares (frecuencia de hasta un minuto), almacenados en una base de datos de series temporales ideal para alertas en tiempo real y dashboards con baja latencia. Por otro lado, los registros son eventos estructurados o no estructurados con marcación de tiempo, centralizados en un Log Analytics Workspace. La recopilación en máquinas virtuales se realiza mediante el nuevo Azure Monitor Agent (AMA), el cual reemplaza al agente heredado Log Analytics (MMA) y utiliza Data Collection Rules (DCR) para filtrar y enrutar telemetría granularmente a nivel de recurso. Esto reduce la ingesta innecesaria de datos y optimiza los costos operativos manteniendo la granularidad necesaria para el análisis exhaustivo de rendimiento y auditoría de seguridad."
+        },
+        "lang": null
+      },
+      {
+        "type": "cli",
+        "payload": {
+          "caption_es": "Ejecución de una consulta KQL en un Log Analytics Workspace utilizando Azure CLI",
+          "code": "az monitor log-analytics query \\\n  --workspace \"f1a2b3c4-5678-90ab-cdef-1234567890ab\" \\\n  --analytics-query \"Perf | where ObjectName == 'Processor' and CounterName == '% Processor Time' | summarize AvgCPU = avg(CounterValue) by Computer, bin(TimeGenerated, 15m) | order by TimeGenerated desc\" \\\n  --output table"
+        },
+        "lang": "bash"
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "heading_es": "2. Consultas KQL y Reglas de Alerta",
+          "text_es": "Kusto Query Language (KQL) es el lenguaje de consulta optimizado para analizar grandes volúmenes de datos en Log Analytics Workspaces. Las consultas KQL permiten filtrar, agregar y transformar telemetría mediante operadores como where, summarize, render y project. En el contexto de alertas, Azure Monitor admite alertas de métricas y alertas de búsqueda de registros (log alerts). Las alertas de métricas evalúan condiciones numéricas en intervalos de 1 a 5 minutos, ofreciendo una respuesta casi instantánea y estado auto-mitigado. En cambio, las alertas de búsqueda de registros ejecutan consultas KQL periódicas (mínimo cada minuto) sobre las tablas del workspace; si los resultados superan un umbral definido, se desencadena una notificación. Ambas modalidades dependen de los Action Groups, que definen los canales de notificación (correo, SMS, webhook, ITSM, Azure Functions) y los esquemas de alertas comunes para responder operativamente ante incidentes de infraestructura de forma automatizada y escalable."
+        },
+        "lang": null
+      },
+      {
+        "type": "comparison_table",
+        "payload": {
+          "title_es": "Diferencias entre Recovery Services Vault y Backup Vault",
+          "headers": [
+            "Característica",
+            "Recovery Services Vault",
+            "Backup Vault"
+          ],
+          "rows": [
+            [
+              "Cargas de trabajo soportadas",
+              "Azure VMs, SQL Server en Azure VM, SAP HANA, Azure Files, System Center DPM",
+              "Azure Disks, Azure Blobs, Azure Database for PostgreSQL, Kubernetes (AKS)"
+            ],
+            [
+              "Nivel de restauración",
+              "Restauración a nivel de archivo (ILR), restauración de VM completa, discos de VM",
+              "Restauración de snapshots operacionales a nivel de bloque y almacén secundario"
+            ],
+            [
+              "Redundancia de almacenamiento",
+              "LRS, ZRS, GRS (con opción de Cross Region Restore / RA-GRS)",
+              "LRS, GRS"
+            ],
+            [
+              "Protección de eliminación",
+              "Soft Delete habilitado por defecto (14 días de retención sin costo)",
+              "Soft Delete habilitado por defecto (configurable según el tipo de recurso)"
+            ]
+          ],
+          "exam_tip_es": "Para el examen AZ-104, recuerda que las Azure VMs se respaldan exclusivamente en un Recovery Services Vault, mientras que los Azure Disks independientes utilizan Backup Vault."
+        },
+        "lang": null
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "heading_es": "3. Azure Backup: Almacenes, Directivas y Retención",
+          "text_es": "Azure Backup proporciona protección de datos administrada y con aislamiento secundario para cargas de trabajo IaaS y PaaS. Los recursos se organizan en dos tipos principales de almacenes: Recovery Services Vault y Backup Vault. Las directivas de copia de seguridad definen la frecuencia del punto de recuperación (RPO), la ventana de copia y la retención a largo plazo (GFS: diario, semanal, mensual, anual). Las copias de seguridad de máquinas virtuales admiten Instant Restore mediante instantáneas guardadas localmente durante 1 a 5 días para recuperación rápida sin necesidad de transferir datos desde el almacén. Por defecto, Azure Backup incluye la función Soft Delete, la cual conserva los datos eliminados accidental o intencionadamente durante 14 días adicionales sin costo extra, impidiendo la pérdida inmediata ante ataques de ransomware o errores humanos. Además, la redundancia del almacén (LRS/ZRS/GRS) solo se puede modificar si no existen elementos de backup registrados en el almacén."
+        },
+        "lang": null
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "heading_es": "4. Azure Site Recovery (ASR), RPO/RTO y Failover",
+          "text_es": "Azure Site Recovery (ASR) es el servicio de recuperación ante desastres (DR) que garantiza la continuidad del negocio mediante la replicación continua de máquinas virtuales físicas y virtuales hacia Azure o entre regiones de Azure (Azure-to-Azure). ASR logra objetivos de RPO (Recovery Point Objective) de segundos a minutos mediante la captura continua de cambios en disco en un Storage Account de almacenamiento provisional, y un RTO (Recovery Time Objective) reducido gracias a la automatización de planes de recuperación (Recovery Plans). En escenarios de contingencia, ASR admite Test Failover (sin interrupción del tráfico de producción ni afectación de la replicación activa), Planned Failover (migración sin pérdida de datos cerrando la VM de origen) y Unplanned Failover (ante interrupciones inesperadas del centro de datos primario). Es crucial instalar la extensión o servicio Mobility Service en máquinas de origen para capturar escrituras de disco de manera consistente a nivel de bloque."
+        },
+        "lang": null
+      },
+      {
+        "type": "diagram",
+        "payload": {
+          "mermaid": "graph TD\n    subgraph Region_Origen[\"Región Origen (Ej: East US)\"]\n        VM[\"Azure VM (Origen)\"]\n        MS[\"Mobility Service / Agent\"]\n        Cache[\"Cache Storage Account\"]\n        VM --> MS\n        MS -->|Escrituras en bloque| Cache\n    end\n    subgraph Region_Destino[\"Región Destino (Ej: West US)\"]\n        ASR[\"Recovery Services Vault (ASR)\"]\n        ReplicaDisk[\"Discos Réplica Managed\"]\n        TargetVM[\"Azure VM (Failover Target)\"]\n        Cache -->|Replicación asíncrona| ReplicaDisk\n        ASR -->|Orquesta Failover| TargetVM\n        ReplicaDisk -.->|Adjunta disco en Failover| TargetVM\n    end"
+        },
+        "lang": null
+      },
+      {
+        "type": "steps",
+        "payload": {
+          "title_es": "Pasos para configurar una alerta basada en Log Analytics (KQL) con Action Group",
+          "items_es": [
+            "Navegar a Azure Monitor en la consola de Azure Portal y seleccionar Alertas (Alerts).",
+            "Crear una nueva regla de alerta (New Alert Rule) y seleccionar como recurso objetivo (Scope) el Log Analytics Workspace.",
+            "En la pestaña Condición (Condition), seleccionar el tipo de señal 'Custom log search' e ingresar la consulta KQL que evalúa la métrica o evento.",
+            "Configurar la lógica de evaluación: definir la medida (Measurement), la agregación (Aggregation period) y el umbral de activación (Threshold).",
+            "En la pestaña Acciones (Actions), seleccionar un Action Group existente o crear uno nuevo especificando el canal de notificación (Email, SMS, Webhook, Push).",
+            "Configurar la gravedad de la alerta (Severity 0 a 4), asignar un nombre y descripción descriptivos, y guardar la regla de alerta."
+          ]
+        },
+        "lang": null
+      },
+      {
+        "type": "prose",
+        "payload": {
+          "heading_es": "5. Network Watcher y Diagnóstico de Conectividad de Red",
+          "text_es": "Network Watcher es una suite regional de herramientas orientada al diagnóstico, supervisión y solución de problemas de red en Azure IaaS. IP Flow Verify evalúa si un paquete de red entrante o saliente es permitido o bloqueado simulando reglas de NSG de 5 tuplas (dirección y puerto de origen/destino, protocolo). Next Hop identifica la ruta de enrutamiento tomada por un paquete desde una VM específica, confirmando si el tráfico se dirige a una Gateway de Azure, un Virtual Appliance de red (NVA) o se descarta mediante User Defined Routes (UDR). Connection Troubleshoot analiza la conectividad de extremo a extremo entre una VM y otra VM, FQDN o dirección IP, midiendo latencia y comprobando NSG, UDR y tablas de rutas. Asimismo, NSG Flow Logs registra el tráfico IP a través de los NSG, el cual puede enriquecerse con Traffic Analytics mediante Log Analytics para análisis visual de flujos."
+        },
+        "lang": null
+      },
+      {
+        "type": "scenario",
+        "payload": {
+          "title_es": "Diseño de Continuidad de Negocio para Cargas Críticas Híbridas",
+          "text_es": "Una empresa financiera requiere proteger una arquitectura compuesta por 50 máquinas virtuales que ejecutan bases de datos y servidores web en la región East US. El requisito de cumplimiento exige un RPO inferior a 15 minutos, un RTO menor a 2 horas, protección contra eliminación accidental de respaldos con retención de 7 años, y la capacidad de realizar simulacros de recuperación ante desastres sin interrumpir el entorno de producción ni detener la replicación continua. Solución: Se implementa Azure Site Recovery (ASR) emparejando East US con West US para la replicación continua a nivel de bloque, permitiendo ejecutar Test Failovers sobre una VNet aislada de prueba sin afectar la producción. Para el cumplimiento de respaldos a largo plazo, se configura un Recovery Services Vault con directiva GFS de 7 años y Soft Delete habilitado (retención fija de 14 días). Adicionalmente, se habilita Cross Region Restore (CRR) utilizando un almacén con redundancia GRS para asegurar el acceso a los puntos de recuperación incluso si la región primaria queda inactiva."
+        },
+        "lang": null
+      },
+      {
+        "type": "exam_tip",
+        "payload": {
+          "text_es": "Para cambiar la redundancia de almacenamiento de un Recovery Services Vault de GRS a LRS/ZRS, NO debe haber ninguna máquina virtual ni recurso registrado en el almacén. Si ya existen elementos protegidos, deberás deshabilitar las copias de seguridad y eliminar los datos de respaldo antes de modificar el tipo de redundancia."
+        },
+        "lang": null
+      },
+      {
+        "type": "pitfall",
+        "payload": {
+          "text_es": "Un error común en el examen AZ-104 es intentar usar Network Watcher en una región donde la característica no está habilitada. Network Watcher opera a nivel regional; si la Virtual Network de la VM objetivo está en 'West Europe', Network Watcher debe estar explícitamente habilitado en 'West Europe', de lo contrario las herramientas como IP Flow Verify o Next Hop fallarán."
+        },
+        "lang": null
+      }
+    ],
+    "questions": [
+      {
+        "n": 0,
+        "type": "mcq",
+        "stem": "Un administrador necesita verificar si una regla de Network Security Group (NSG) específica está bloqueando el tráfico saliente desde una Azure VM con IP privada 10.0.1.4 hacia un servidor de base de datos externo en la IP 192.168.1.50 en el puerto 1433. ¿Qué herramienta de Network Watcher proporciona este análisis de forma directa?",
+        "options": [
+          [
+            "a",
+            "Next Hop"
+          ],
+          [
+            "b",
+            "IP Flow Verify"
+          ],
+          [
+            "c",
+            "NSG Diagnostic Logs"
+          ],
+          [
+            "d",
+            "Connection Monitor"
+          ]
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "IP Flow Verify comprueba si un paquete es permitido o denegado basándose en la información de 5 tuplas (origen, destino, puerto origen, puerto destino, protocolo) y devuelve exactamente el nombre del NSG y la regla específica que permite o bloquea el tráfico. Next Hop determina el enrutamiento (UDR/System route), no los filtros de NSG.",
+        "_qn": 1
+      },
+      {
+        "n": 0,
+        "type": "mcq",
+        "stem": "Un administrador intenta cambiar el tipo de redundancia de almacenamiento de un Recovery Services Vault de Geo-Redundant (GRS) a Locally-Redundant (LRS) en el portal de Azure, pero la opción aparece deshabilitada en gris. ¿Cuál es la causa principal de este comportamiento?",
+        "options": [
+          [
+            "a",
+            "El almacén tiene activada la función de Soft Delete."
+          ],
+          [
+            "b",
+            "Existen elementos protegidos o datos de copias de seguridad registrados en el almacén."
+          ],
+          [
+            "c",
+            "La suscripción de Azure no tiene asignado el rol RBAC de Owner sobre el almacén."
+          ],
+          [
+            "d",
+            "Se requiere una ventana de mantenimiento de 24 horas para realizar el cambio."
+          ]
+        ],
+        "correct": [
+          "b"
+        ],
+        "explanation": "Azure impide cambiar la configuración de redundancia de almacenamiento (LRS/ZRS/GRS) de un Recovery Services Vault una vez que cualquier recurso ha sido registrado o contiene datos de copia de seguridad. Para cambiarlo, se deben eliminar primero todos los datos y elementos protegidos.",
+        "_qn": 2
+      },
+      {
+        "n": 0,
+        "type": "multi",
+        "stem": "Un equipo de operaciones debe realizar una simulación anual de recuperación ante desastres (DR drill) para máquinas virtuales críticas utilizando Azure Site Recovery (ASR). El ejercicio no debe impactar la producción actual ni interrumpir la replicación de datos en curso. ¿Qué dos acciones son requeridas en ASR para cumplir con este objetivo? (Selecciona dos)",
+        "options": [
+          [
+            "a",
+            "Ejecutar la opción Test Failover en la consola de Azure Site Recovery."
+          ],
+          [
+            "b",
+            "Seleccionar una Virtual Network de destino dedicada para pruebas que esté aislada de la VNet de producción."
+          ],
+          [
+            "c",
+            "Detener la replicación activa de las máquinas virtuales durante la prueba."
+          ],
+          [
+            "d",
+            "Ejecutar un Planned Failover para apagar las VMs de origen antes del simulacro."
+          ]
+        ],
+        "correct": [
+          "a",
+          "b"
+        ],
+        "explanation": "Test Failover permite probar la estrategia de recuperación ante desastres sin pérdida de datos ni interrupción del entorno de producción o de la replicación. Para evitar conflictos de direcciones IP o ruteo en producción, se debe asignar una VNet aislada para el simulacro.",
+        "_qn": 3
+      },
+      {
+        "n": 0,
+        "type": "mcq",
+        "stem": "Se necesita crear una regla de alerta en Azure Monitor que ejecute una consulta KQL cada 5 minutos para identificar si la cantidad de intentos fallidos de inicio de sesión en un Log Analytics Workspace supera los 20 eventos. ¿Qué tipo de alerta se debe configurar?",
+        "options": [
+          [
+            "a",
+            "Metric Alert Rule"
+          ],
+          [
+            "b",
+            "Activity Log Alert Rule"
+          ],
+          [
+            "c",
+            "Custom Log Search Alert Rule"
+          ],
+          [
+            "d",
+            "Application Insights Availability Alert"
+          ]
+        ],
+        "correct": [
+          "c"
+        ],
+        "explanation": "Las reglas de alertas de búsqueda de registros personalizados (Custom Log Search Alert Rules) ejecutan consultas KQL de forma periódica sobre datos centralizados en Log Analytics o Application Insights y evalúan condiciones numéricas sobre los datos devueltos por la consulta.",
+        "_qn": 4
+      },
+      {
+        "n": 0,
+        "type": "multi",
+        "stem": "Para recopilar registros de eventos del sistema operativo y métricas de rendimiento avanzadas desde Azure Virtual Machines hacia un Log Analytics Workspace utilizando la arquitectura moderna de Azure Monitor, ¿cuáles dos componentes deben implementarse? (Selecciona dos)",
+        "options": [
+          [
+            "a",
+            "Azure Monitor Agent (AMA)"
+          ],
+          [
+            "b",
+            "Data Collection Rules (DCR)"
+          ],
+          [
+            "c",
+            "Log Analytics Agent heredado (MMA/OMS)"
+          ],
+          [
+            "d",
+            "Azure Diagnostics Extension (WAD)"
+          ]
+        ],
+        "correct": [
+          "a",
+          "b"
+        ],
+        "explanation": "El enfoque moderno y recomendado por Microsoft para la ingesta de telemetría en Azure VMs combina el Azure Monitor Agent (AMA) y las Data Collection Rules (DCR), las cuales definen qué datos específicos se filtran y a qué destinos (workspaces) se envían. Los agentes MMA y WAD son legacy.",
+        "_qn": 5
+      }
+    ]
+  }
+]
